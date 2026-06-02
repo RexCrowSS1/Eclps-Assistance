@@ -36,8 +36,7 @@ async def on_message(message):
         return
 
     await MessageService.handle_message(bot, message)
-
-    # Penting jika masih memakai prefix command
+    
     await bot.process_commands(message)
 
 # Slash Command
