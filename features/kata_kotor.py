@@ -2,6 +2,7 @@ import discord
 import difflib
 import config
 
+
 async def handle(client: discord.Client, message: discord.Message) -> bool:
     pesan = message.content.lower()
     kata_kata = pesan.split()
