@@ -1,4 +1,6 @@
 import os
+from ctypes.util import find_library
+
 import discord
 from dotenv import load_dotenv
 
@@ -26,17 +28,40 @@ bot = commands.Bot(
 )
 message_service = MessageService()
 
+
+def load_opus_library():
+    """Load libopus untuk fitur voice di macOS lokal maupun Linux/Docker."""
+    if discord.opus.is_loaded():
+        return
+
+    candidates = [
+        find_library("opus"),
+        "/opt/homebrew/lib/libopus.dylib",
+        "/usr/local/lib/libopus.dylib",
+        "/usr/lib/x86_64-linux-gnu/libopus.so.0",
+        "/usr/lib/aarch64-linux-gnu/libopus.so.0",
+        "/usr/lib/libopus.so.0",
+    ]
+
+    for candidate in candidates:
+        if not candidate:
+            continue
+
+        try:
+            discord.opus.load_opus(candidate)
+            print(f"Loaded opus library: {candidate}")
+            return
+        except OSError:
+            continue
+
+    print("Warning: Gagal memuat libopus. Jika fitur audio gagal, periksa instalasi ffmpeg/libopus.")
+
+
 @bot.event
 async def on_ready():
     print(f"{bot.user} BOT Is Online dan Siap Digunakan!")
 
-    if not discord.opus.is_loaded():
-        try:
-            discord.opus.load_opus('/opt/homebrew/lib/libopus.dylib')
-        except OSError as e:
-            print(f"Warning: Gagal memuat libopus: {e}. Jika fitur audio gagal, periksa instalasi ffmpeg/libopus.")
-        except Exception as e:
-            print(f"Warning: Opus load failed: {e}")
+    load_opus_library()
 
 # Event pesan
 @bot.event
