@@ -1,10 +1,20 @@
 import os
 import discord
 from dotenv import load_dotenv
-from discord.ext import commands
-from message_services import MessageService
 
+# Load env variables before importing modules that need them
 load_dotenv()
+
+from discord.ext import commands
+from services.message_service import MessageService
+from services.ai_service import ask_ai
+from services.user_tone import (
+    build_current_request_context,
+    build_identity_question_prompt,
+    get_system_prompt,
+    is_identity_question,
+)
+
 TOKEN = os.getenv("DISCORD_TOKEN")
 
 intents = discord.Intents.default()
@@ -14,44 +24,93 @@ bot = commands.Bot(
     command_prefix="woi!",
     intents=intents
 )
+message_service = MessageService()
 
 @bot.event
 async def on_ready():
     print(f"{bot.user} BOT Is Online dan Siap Digunakan!")
+
+    if not discord.opus.is_loaded():
+        try:
+            discord.opus.load_opus('/opt/homebrew/lib/libopus.dylib')
+        except OSError as e:
+            print(f"Warning: Gagal memuat libopus: {e}. Jika fitur audio gagal, periksa instalasi ffmpeg/libopus.")
+        except Exception as e:
+            print(f"Warning: Opus load failed: {e}")
 
 # Event pesan
 @bot.event
 async def on_message(message):
     if message.author.bot:
         return
+
+    # Handle direct mention to the bot for AI conversation
+    if bot.user in message.mentions:
+        prompt_text = message.content
+        for mention_form in (f"<@{bot.user.id}>", f"<@!{bot.user.id}>"):
+            prompt_text = prompt_text.replace(mention_form, "")
+        prompt_text = prompt_text.strip()
+
+        if not prompt_text:
+            await message.reply("Woi! Kamu ngetag aku, tanyakan sesuatu ya supaya aku bisa bantu.")
+            return
+
+        try:
+            request_context = build_current_request_context(message.author)
+            if is_identity_question(prompt_text):
+                system_prompt = get_system_prompt(message.author)
+                identity_prompt = build_identity_question_prompt(message.author)
+                user_id = str(message.author.id)
+                jawaban = await ask_ai(
+                    system_prompt,
+                    f"{identity_prompt}\n\nPertanyaan user: {prompt_text}",
+                    user_id,
+                    use_history=False,
+                    request_context=request_context,
+                    history_user_message=prompt_text,
+                )
+
+                if len(jawaban) > 1990:
+                    jawaban = jawaban[:1990] + "..."
+
+                await message.reply(jawaban)
+                return
+
+            system_prompt = get_system_prompt(message.author)
+            user_id = str(message.author.id)
+            jawaban = await ask_ai(
+                system_prompt,
+                prompt_text,
+                user_id,
+                request_context=request_context,
+            )
+
+            if len(jawaban) > 1990:
+                jawaban = jawaban[:1990] + "..."
+
+            await message.reply(jawaban)
+        except Exception as e:
+            await message.reply(f"❌ Terjadi kesalahan: {e}")
+        return
         
     await bot.process_commands(message)
-    
-    await MessageService.handle_message(bot, message)
 
-# Slash Command Statis
-@bot.tree.command(
-    name="ping",
-    description="Menampilkan latency bot"
-)
-async def ping(interaction: discord.Interaction):
-    await interaction.response.send_message(
-        f"Pong! {round(bot.latency * 1000)} ms"
-    )
-
-@bot.tree.command(
-    name="ai",
-    description="Tanya AI"
-)
-async def ai(interaction: discord.Interaction, prompt: str):
-    await interaction.response.send_message(
-        f"Kamu bertanya: {prompt}"
-    )
-
+    normalized_content = message.content.lower().strip()
+    explicit_prefixes = (str(bot.command_prefix), "woi ")
+    if normalized_content.startswith(explicit_prefixes):
+        await message_service.handle_message(bot, message)
 
 @bot.event
 async def setup_hook():
-    await bot.load_extension('features.youtubemus')
+    # Load semua ekstensi (cogs) dari folder cogs
+    for filename in os.listdir('./cogs'):
+        if filename.endswith('.py') and filename != '__init__.py':
+            try:
+                await bot.load_extension(f'cogs.{filename[:-3]}')
+                print(f"Berhasil memuat cog: {filename}")
+            except Exception as e:
+                print(f"Gagal memuat cog {filename}: {e}")
+    
     print("Semua fitur berhasil dimuat!")
     
     try:
@@ -62,7 +121,8 @@ async def setup_hook():
         print(f"Sync Error di setup_hook: {e}")
 
 # Jalankan bot
-if TOKEN:
-    bot.run(TOKEN)
-else:
-    print("Error: Token tidak ditemukan!")
+if __name__ == "__main__":
+    if TOKEN:
+        bot.run(TOKEN)
+    else:
+        print("Error: Token tidak ditemukan!")

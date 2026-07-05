@@ -1,11 +1,12 @@
 import discord
+from services.user_tone import is_eclpss
 
 async def handle(client: discord.Client, message: discord.Message) -> bool:
     if message.content.startswith('woi kick'):
         if message.guild is None:
             return True
 
-        if message.author.name == 'eclpss_.':
+        if is_eclpss(message.author):
             orang_yang_ditag = [member for member in message.mentions if member != client.user]
             if orang_yang_ditag:
                 target = orang_yang_ditag[0]

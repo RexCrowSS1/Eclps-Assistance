@@ -1,7 +1,7 @@
-from logging import config
 import config
 import discord
 import difflib
+from services.user_tone import is_eclpss
 
 status_percakapan = {}
 
@@ -51,8 +51,8 @@ async def handle(client: discord.Client, message: discord.Message) -> bool:
         mirip_apasih = difflib.get_close_matches(kata, target_kata, n=1, cutoff=0.75)
         
         if mirip_apasih:
-            if message.author.name == 'eclpss_.':
-                await message.reply('Ampun tuan muda, ada yang salah kah?')
+            if is_eclpss(message.author):
+                await message.reply('Ampun Tuan Muda Riri, Sang Pencipta bot. Apa yang bisa aku perbaiki untukmu?')
                 status_percakapan[user_id] = 'menunggu_jawaban'
             else:
                 await message.reply('apasih..')

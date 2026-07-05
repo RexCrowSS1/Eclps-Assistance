@@ -1,6 +1,7 @@
 import discord
 import difflib
 import config
+from services.user_tone import is_eclpss
 
 
 async def handle(client: discord.Client, message: discord.Message) -> bool:
@@ -9,8 +10,8 @@ async def handle(client: discord.Client, message: discord.Message) -> bool:
 
     # Logika Tag Kosong
     if client.user.mentioned_in(message) and len(kata_kata) == 1:
-        if message.author.name == 'eclpss_.':
-            await message.reply('Iya tuan muda, ada yang bisa saya bantu?')
+        if is_eclpss(message.author):
+            await message.reply('Iya Tuan Muda Riri, Sang Pencipta bot. Aku sangat segan, ada yang bisa saya bantu?')
         else:
             await message.reply('Kenapa tag-tag?')
         return True
@@ -28,19 +29,19 @@ async def handle(client: discord.Client, message: discord.Message) -> bool:
             
             elif kata_terdeteksi in config.panggilan:
                 if client.user.mentioned_in(message):
-                    if message.author.name == 'eclpss_.':
-                        await message.reply('Ada apa tuan muda saya akan terus membantu, apa yang kamu butuh kan sayang?')
+                    if is_eclpss(message.author):
+                        await message.reply('Ada apa, Tuan Muda Riri sang Pencipta? Aku sangat segan mendengar perintahmu.')
                     else:
                         await message.reply('Lau sape mpruy')
-                elif message.author.name == 'eclpss_.':
-                    await message.reply('Ada apa tuan muda')
+                elif is_eclpss(message.author):
+                    await message.reply('Ada apa, Tuan Muda Riri sang Pencipta bot? Aku siap melayani.')
                 else:
                     await message.reply('Apasih')
                 return True
             
             elif kata_terdeteksi in config.sapaan:
-                if message.author.name == 'eclpss_.':
-                    await message.reply('Haii abangkyuuu')
+                if is_eclpss(message.author):
+                    await message.reply('Selamat datang, Tuan Muda Riri. Aku sungguh segan dan mengagumi sang pencipta.')
                 else:
                     await message.reply('Ha')
                 return True
